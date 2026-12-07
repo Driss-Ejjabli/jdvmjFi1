@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+<h1>{{ t('tracking') }}</h1>
+<div class="row gap"><a class="btn sm ghost" href="{{ url_for('bp.tracking_export') }}">{{ t('export') }}</a>
+  <a class="btn sm {{ 'ghost' if only }}" href="{{ url_for('bp.tracking') }}">{{ t('all') }}</a>
+  <a class="btn sm {{ 'ghost' if not only }}" href="{{ url_for('bp.tracking', only='flagged') }}">{{ t('flagged') }}</a></div>
+{% if issues %}
+<div class="card"><h3>{{ t('report_issue') }}</h3>
+{% for i in issues %}<div class="row between small"><span>{{ i.email }} · {{ i.note }}</span>
+  {% if not i.resolved %}<form method="post" action="{{ url_for('bp.resolve_issue', iid=i.id) }}">
+   <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost tiny">{{ t('done') }}</button></form>{% endif %}</div>{% endfor %}
+</div>{% endif %}
+{% if rows %}<div class="card"><table><thead><tr><th>{{ t('email') }}</th><th>{{ t('worker') }}</th><th>{{ t('stage') }}</th>
+<th>{{ t('started') }}</th><th>{{ t('finished') }}</th><th>{{ t('flagged') }}</th></tr></thead>
+<tbody>{% for r in rows %}<tr class="{{ 'flagrow' if r.flagged }}"><td class="mono">{{ r.email }}</td><td>{{ r.username or '—' }}</td>
+<td>{{ r.stage }}</td><td class="mono tiny">{{ r.started_at }}</td><td class="mono tiny">{{ r.finished_at or '—' }}</td>
+<td class="tiny">{{ r.flag_reason or '' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if access %}<div class="card"><h3>{{ t('access_log') }}</h3>
+{% for a in access %}<div class="small muted mono">{{ a.at[11:19] }} · {{ a.username }} · {{ a.email }} · {{ a.ip }} · {{ (a.device_id or '')[:10] }}</div>{% endfor %}
+</div>{% endif %}
+{% endblock %}

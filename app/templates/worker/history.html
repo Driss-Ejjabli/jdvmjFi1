@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>{{ t('history') }}</h2>
+<table><thead><tr><th>{{ t('email') }}</th><th>{{ t('stage') }}</th><th>{{ t('started') }}</th><th>{{ t('finished') }}</th><th>{{ t('flagged') }}</th></tr></thead>
+<tbody>{% for r in rows %}<tr class="{{ 'flagrow' if r.flagged }}"><td class="mono">{{ r.email }}</td><td>{{ r.stage }}</td>
+<td class="mono tiny">{{ r.started_at }}</td><td class="mono tiny">{{ r.finished_at or '—' }}</td><td>{{ '●' if r.flagged else '' }}</td></tr>{% endfor %}</tbody></table>
+</div>{% endblock %}

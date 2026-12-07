@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<form class="card narrow" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <h2>{{ t('setup_title') }}</h2>
+  <p class="muted">{{ t('setup_hint') }}</p>
+  {% if err %}<p class="bad">{{ err }}</p>{% endif %}
+  <label>{{ t('new_password') }}<input name="password" type="password" required minlength="8"></label>
+  <label>{{ t('repeat_password') }}<input name="password2" type="password" required minlength="8"></label>
+  <button class="btn">{{ t('save_password') }}</button>
+</form>
+{% endblock %}

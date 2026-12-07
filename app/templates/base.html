@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="{{ cur_lang() }}" dir="{{ text_dir() }}" data-theme="{{ session.get('theme','dark') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ t('app') }}{% endblock %} · SeedOps</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<meta name="csrf" content="{{ csrf_token() }}">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="dot"></span> SeedOps</div>
+    <nav>
+      {% set u = g.user %}
+      {% if u and u.role == 'manager' %}
+        <a href="{{ url_for('bp.overview') }}" class="{{ 'on' if request.endpoint=='bp.overview' }}">{{ t('overview') }}</a>
+        <a href="{{ url_for('bp.accounts') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('bp.acc') }}">{{ t('accounts') }}</a>
+        <a href="{{ url_for('bp.workers') }}" class="{{ 'on' if request.endpoint and 'worker' in request.endpoint }}">{{ t('workers') }}</a>
+        <a href="{{ url_for('bp.plan_page') }}" class="{{ 'on' if request.endpoint=='bp.plan_page' }}">{{ t('plan') }}</a>
+        <a href="{{ url_for('bp.tracking') }}" class="{{ 'on' if request.endpoint=='bp.tracking' }}">{{ t('tracking') }}</a>
+        <a href="{{ url_for('bp.issues') }}" class="{{ 'on' if request.endpoint=='bp.issues' }}">{{ t('report_issue') }}</a>
+        <a href="{{ url_for('bp.backup_page') }}" class="{{ 'on' if request.endpoint=='bp.backup_page' }}">{{ t('backup') }}</a>
+      {% elif u %}
+        <a href="{{ url_for('bp.my_emails') }}" class="{{ 'on' if request.endpoint=='bp.my_emails' }}">{{ t('my_emails') }}</a>
+        <a href="{{ url_for('bp.history') }}" class="{{ 'on' if request.endpoint=='bp.history' }}">{{ t('history') }}</a>
+      {% endif %}
+    </nav>
+    <div class="side-foot">
+      {% if u %}
+      <div class="who">{{ u.name or u.username }}<small>{{ u.role }}</small></div>
+      <a class="mini" href="#" onclick="pwModal();return false">{{ t('change_password') }}</a>
+      <a class="mini" href="{{ url_for('bp.logout') }}">{{ t('logout') }}</a>
+      {% endif %}
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div class="toggles">
+        <a class="pill" href="{{ url_for('bp.lang', code='ar' if cur_lang()=='en' else 'en') }}">{{ 'EN' if cur_lang()=='ar' else 'ع' }}</a>
+        <a class="pill" href="{{ url_for('bp.theme', name='light' if session.get('theme','dark')=='dark' else 'dark') }}">◐</a>
+      </div>
+    </header>
+    {% with msgs = get_flashed_messages() %}{% if msgs %}<div class="card info">{{ msgs|join(', ') }}</div>{% endif %}{% endwith %}
+    {% block body %}{% endblock %}
+  </main>
+</div>
+<div id="toasts"></div>
+<div id="modal" class="modal hidden"><div class="sheet"><div class="sheet-head"><h3 id="modal-title"></h3>
+<button class="ghost" onclick="closeModal()">✕</button></div><div id="modal-body"></div></div></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>
+function pwModal(){
+  modal('{{ t('change_password') }}',
+    '<form onsubmit="return savePw(this)">'
+    + '<label>{{ t('old_password') }}<input type="password" name="old" required></label>'
+    + '<label>{{ t('new_password') }}<input type="password" name="new" minlength="8" required></label>'
+    + '<button class="btn">{{ t('save') }}</button></form>');
+  return false;
+}
+async function savePw(f){
+  const r = await api('/password', {method:'POST', body:{old:f.old.value, new:f.new.value}});
+  if (r.ok) { toast('OK'); closeModal(); } else toast('!', 'bad');
+  return false;
+}
+</script>
+{% block scripts %}{% endblock %}
+</body></html>

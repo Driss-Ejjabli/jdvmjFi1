@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% block body %}
+{% if not acc %}
+<div class="card empty"><p>{{ t('no_account') }}</p></div>
+{% else %}
+<div class="card acc-head">
+  <div>
+    <div class="muted small">{{ t('stage') }} {{ acc.stage }} · {{ t(plan_stage.name) if plan_stage else '' }}</div>
+    <h2 class="mono">{{ acc.email }}</h2>
+  </div>
+  <div class="row gap">
+    <span class="tag">{{ acc.provider }}</span>
+    {% if plan_stage %}<span class="tag">{{ t('target') }} {{ plan_stage.tasks|sum(attribute='target') }} {{ t('minutes') }}</span>{% endif %}
+  </div>
+</div>
+
+{% if missing %}
+<div class="card warn"><strong>{{ t('missing_file') }}:</strong> {{ missing|join(', ') }}</div>
+{% endif %}
+
+<div class="card">
+  <div class="row between">
+    <h3>{{ t('open_gmail') }}</h3>
+    <button class="btn sm" onclick="openMail({{ acc.id }}, this)">{{ t('open_gmail') }}</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>{{ t('tasks') }}</h3>
+  {% for tk in tasks %}
+  <label class="task {{ 'done' if tk.done }}">
+    <input type="checkbox" {{ 'checked' if tk.done }} onchange="tick({{ acc.id }}, '{{ tk.key }}', this.checked)">
+    <span class="tl">{{ tk.label }}</span>
+    <span class="tm mono">{{ tk.target }} {{ t('minutes') }} · {{ tk.min }}–{{ tk.max }}</span>
+  </label>
+  {% else %}
+  <p class="muted">{{ t('no_data') }}</p>
+  {% endfor %}
+</div>
+
+<div class="row gap sticky">
+  <button class="btn" id="confirm" onclick="confirmStage({{ acc.id }})" {{ 'disabled' if not all_done }}>{{ t('confirm_next') }}</button>
+  <button class="ghost" onclick="issue({{ acc.id }})">{{ t('report_issue') }}</button>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+async function tick(id, key, on){
+  await api('/worker/task/' + id + '/' + key, {method:'POST', body:{done:on}});
+  const all = [].every.call(document.querySelectorAll('.task input'), function(c){ return c.checked; });
+  document.getElementById('confirm').disabled = !all;
+}
+async function confirmStage(id){
+  const r = await api('/worker/confirm/' + id, {method:'POST'});
+  if (r.ok) { toast('OK'); location.href = r.next; } else toast('!', 'bad');
+}
+async function openMail(id, b){
+  b.disabled = true;
+  await api('/worker/open/' + id, {method:'POST'});
+  toast('OK');
+}
+async function issue(id){
+  const note = prompt('{{ t('issue_note') }}');
+  if (note === null) return;
+  await api('/worker/issue/' + id, {method:'POST', body:{note:note}});
+  toast('OK');
+}
+</script>{% endblock %}

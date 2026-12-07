@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block body %}
+<h1>{{ t('overview') }}</h1>
+{% if missing %}
+<div class="card warn"><strong>{{ t('missing_warning') }}:</strong>
+  {% for m in missing %}<div class="small">{{ t(m.stage_name) }} · <span class="mono">{{ m.file }}</span></div>{% endfor %}
+</div>
+{% endif %}
+<div class="grid3">
+  <div class="card kpi"><small>{{ t('total_accounts') }}</small><strong>{{ total }}</strong></div>
+  <div class="card kpi"><small>{{ t('active_cycles') }}</small><strong>{{ active }}</strong></div>
+  <div class="card kpi"><small>{{ t('flagged') }}</small><strong class="warn-t">{{ flagged }}</strong></div>
+</div>
+<div class="grid2">
+  <div class="card"><h3>{{ t('per_stage') }}</h3><div id="chart"></div></div>
+  <div class="card"><h3>{{ t('who_working') }}</h3>
+    {% for w in workers %}<div class="row between small"><span>{{ w.name or w.username }}</span>
+      <span class="{{ 'tag ok' if w.c else 'tag' }}">{{ w.c }}</span></div>{% endfor %}
+    {% if not workers %}<p class="muted">{{ t('no_data') }}</p>{% endif %}
+  </div>
+</div>
+<div class="card"><h3>{{ t('recent') }}</h3>
+  {% for r in recent %}<div class="small muted"><span class="mono">{{ r.at[11:16] }}</span> {{ r.username or '—' }} · {{ r.action }} {{ r.detail }}</div>{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const data = {{ per_stage|tojson }};
+drawBars('#chart', data.map(function(d){ return {label: '{{ t('stage') }} ' + d[0], value: d[2]}; }));
+</script>{% endblock %}

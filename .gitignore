@@ -1,0 +1,9 @@
+.venv/
+instance/
+__pycache__/
+*.pyc
+agent/profiles/
+agent/ext/
+agent/.token
+dist/
+build/

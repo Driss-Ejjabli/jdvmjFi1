@@ -1,0 +1,16 @@
+[Unit]
+Description=SeedOps mailbox warm-up
+After=network.target
+
+[Service]
+User=seedops
+Group=seedops
+WorkingDirectory=/opt/seedops
+EnvironmentFile=/opt/seedops/.env
+ExecStart=/opt/seedops/.venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+Restart=always
+RestartSec=3
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

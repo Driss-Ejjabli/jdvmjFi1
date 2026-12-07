@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="{{ cur_lang() }}" dir="{{ text_dir() }}" data-theme="{{ session.get('theme','dark') }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ t('login') }} · SeedOps</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}"></head>
+<body class="center">
+<form class="card auth" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <h1><span class="dot"></span> SeedOps</h1>
+  {% if err == 'bad_login' %}<p class="bad">{{ t('bad_login') }}</p>{% endif %}
+  {% if err == 'throttled' %}<p class="bad">{{ t('throttled') }}</p>{% endif %}
+  <label>{{ t('username') }}<input name="username" autofocus required></label>
+  <label>{{ t('password') }}<input name="password" type="password" required></label>
+  <button class="btn">{{ t('login') }}</button>
+</form>
+</body></html>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block body %}
+<a class="ghost tiny" href="{{ url_for('bp.accounts') }}">← {{ t('back') }}</a>
+<h1 class="mono">{{ acc.email }}</h1>
+<div class="grid2">
+  <div class="card">
+    <h3>{{ t('account_detail') }}</h3>
+    <div class="small">{{ t('stage') }}: {{ acc.stage }} · {{ t('status') }}: {{ t(acc.stage_state) }}</div>
+    <div class="small">{{ t('worker') }}: {{ acc.username or '—' }}</div>
+    <div class="small mono">{{ t('proxy') }}: {{ acc.proxy or t('no_proxy') }}</div>
+    <div class="small">{{ t('recovery_note') }}: {{ acc.notes or '—' }}</div>
+    <div class="small">{{ t('due') }}: {{ acc.due_at or '—' }}</div>
+  </div>
+  <div class="card">
+    <h3>{{ t('email_preview') }}</h3>
+    <iframe sandbox srcdoc=""></iframe>
+    <iframe sandbox src="{{ url_for('bp.account_preview', aid=acc.id) }}" style="inline-size:100%;block-size:190px;border:1px solid var(--line);border-radius:12px;background:#12102e"></iframe>
+  </div>
+</div>
+<div class="card"><h3>{{ t('progress_done') }}</h3>
+{% for r in res %}<div class="small mono">{{ r.stage }} · {{ r.task_key }} · {{ r.done_at }}</div>{% else %}<p class="muted">{{ t('no_data') }}</p>{% endfor %}
+</div>
+<div class="card"><h3>{{ t('events') }}</h3>
+{% for e in evs %}<div class="small mono muted">{{ e.at[11:19] }} · {{ e.evidence }} · {{ e.host }}</div>{% else %}<p class="muted">{{ t('no_data') }}</p>{% endfor %}
+</div>
+<div class="card"><h3>{{ t('cycle') }}</h3>
+<table><thead><tr><th>{{ t('stage') }}</th><th>{{ t('worker') }}</th><th>{{ t('started') }}</th><th>{{ t('finished') }}</th><th>{{ t('flagged') }}</th></tr></thead>
+<tbody>{% for l in logs %}<tr class="{{ 'flagrow' if l.flagged }}"><td>{{ l.stage }}</td><td>{{ l.username or '—' }}</td>
+<td class="mono tiny">{{ l.started_at }}</td><td class="mono tiny">{{ l.finished_at or '—' }}</td>
+<td class="tiny">{{ l.flag_reason or '' }}</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}

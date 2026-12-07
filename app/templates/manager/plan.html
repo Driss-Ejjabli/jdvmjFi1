@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% block body %}
+<h1>{{ t('plan') }}</h1>
+<p class="muted small">{{ t('stage_plan_hint') }}</p>
+{% if missing %}
+<div class="card warn"><strong>{{ t('missing_warning') }}:</strong>
+  {% for m in missing %}<div class="small">{{ t(m.stage_name) }} · <span class="mono">{{ m.file }}</span></div>{% endfor %}
+</div>
+{% endif %}
+<div class="row gap"><a class="btn sm ghost" href="{{ url_for('bp.plan_export') }}">{{ t('export') }}</a>
+  <button class="btn sm ghost" onclick="modal('{{ t('import') }}', impForm())">{{ t('import') }}</button>
+  <button class="btn sm ghost" onclick="addStage()">+ {{ t('add_stage') }}</button></div>
+<div id="stages"></div>
+<button class="btn" onclick="save()">{{ t('save') }}</button>
+<datalist id="lib">{% for k,v in task_lib.items() %}<option value="{{ k }}">{{ task_label(k) }}</option>{% endfor %}</datalist>
+{% endblock %}
+{% block scripts %}<script>
+const CSRF = document.querySelector('meta[name=csrf]').content;
+let plan = {{ plan|tojson }};
+const HAVE = {{ have|list|tojson }};
+const LIB = {{ task_lib|tojson }};
+function render(){
+  const box = document.getElementById('stages');
+  box.innerHTML = '';
+  plan.forEach(function(s, i){
+    let tasks = '';
+    s.tasks.forEach(function(t, j){
+      const info = LIB[t.key] || {};
+      const off = t.on ? '' : ' style="opacity:.45"';
+      const warn = info.needs && HAVE.indexOf(info.needs) < 0 ? ' <span class="tag warn">' + info.needs + '</span>' : '';
+      tasks += '<div class="task"' + off + '>'
+        + '<input type="checkbox" ' + (t.on ? 'checked' : '') + ' onchange="plan[' + i + '].tasks[' + j + '].on=this.checked?1:0">'
+        + '<span class="tl">' + (info.ar || t.key) + ' <em class="tiny muted">' + t.key + '</em>' + warn + '</span>'
+        + '<input class="tiny" style="width:4rem" value="' + t.target + '" onchange="plan[' + i + '].tasks[' + j + '].target=this.value" title="{{ t('target') }}">'
+        + '<input class="tiny" style="width:3.5rem" value="' + t.min + '" onchange="plan[' + i + '].tasks[' + j + '].min=this.value" title="{{ t('min') }}">'
+        + '<input class="tiny" style="width:3.5rem" value="' + t.max + '" onchange="plan[' + i + '].tasks[' + j + '].max=this.value" title="{{ t('max') }}">'
+        + '<button class="ghost tiny" onclick="taskMove(' + i + ',' + j + ',-1)">↑</button>'
+        + '<button class="ghost tiny" onclick="taskMove(' + i + ',' + j + ',1)">↓</button>'
+        + '<button class="ghost tiny" onclick="plan[' + i + '].tasks.splice(' + j + ',1);render()">✕</button></div>';
+    });
+    box.insertAdjacentHTML('beforeend', '<div class="card">'
+      + '<div class="row between"><h3>' + (i + 1) + '. ' + s.name + '</h3>'
+      + '<div class="row gap tiny"><button class="ghost tiny" onclick="move(' + i + ',-1)">↑</button>'
+      + '<button class="ghost tiny" onclick="move(' + i + ',1)">↓</button>'
+      + '<button class="ghost tiny" onclick="plan.splice(' + i + ',1);render()">✕</button></div></div>'
+      + '<label class="inline small">{{ t('delay_hours') }} <input type="number" min="0" value="' + s.delay + '" onchange="plan[' + i + '].delay=this.value"></label>'
+      + tasks
+      + '<div class="row gap"><input list="lib" placeholder="{{ t('add_task') }}" id="new' + i + '">'
+      + '<button class="btn sm ghost" onclick="addTask(' + i + ')">+</button></div></div>');
+  });
+}
+function addTask(i){
+  const v = document.getElementById('new' + i).value.trim();
+  if (LIB[v]) { plan[i].tasks.push({key:v, target:5, min:2, max:15, on:1}); render(); } else toast('!', 'bad');
+}
+function move(i, d){
+  const j = i + d;
+  if (j < 0 || j >= plan.length) return;
+  const tmp = plan[i]; plan[i] = plan[j]; plan[j] = tmp; render();
+}
+function taskMove(i, j, d){
+  const k = j + d;
+  if (k < 0 || k >= plan[i].tasks.length) return;
+  const tmp = plan[i].tasks[j]; plan[i].tasks[j] = plan[i].tasks[k]; plan[i].tasks[k] = tmp; render();
+}
+function addStage(){ plan.push({name:'stage_' + (plan.length + 1), delay:24, tasks:[]}); render(); }
+async function save(){ await api('/plan/save', {method:'POST', body:{stages:plan}}); toast('OK'); }
+function impForm(){ return '<form method="post" action="{{ url_for('bp.plan_import') }}" enctype="multipart/form-data">'
+  + '<input type="hidden" name="csrf" value="' + CSRF + '"><input type="file" name="file" required>'
+  + '<button class="btn">{{ t('import') }}</button></form>'; }
+render();
+</script>{% endblock %}
